@@ -4,7 +4,9 @@ from datetime import datetime
 from BusinessLogic.vwappiercing_options.Logic.pattern_rules import (
     candle_close_time,
     has_closed_at_or_after,
+    is_reclaimed,
 )
+from DataTypes.defines import CLOSE_PRICE
 
 
 class CandleCloseTimeTests(unittest.TestCase):
@@ -33,6 +35,14 @@ class CandleCloseTimeTests(unittest.TestCase):
                 1,
             )
         )
+
+
+class ReclaimRuleTests(unittest.TestCase):
+    def test_reclaim_requires_five_point_gap_from_vwap(self):
+        self.assertTrue(is_reclaimed({CLOSE_PRICE: 95.0}, 100.0, "BUY"))
+        self.assertFalse(is_reclaimed({CLOSE_PRICE: 95.01}, 100.0, "BUY"))
+        self.assertTrue(is_reclaimed({CLOSE_PRICE: 105.0}, 100.0, "SELL"))
+        self.assertFalse(is_reclaimed({CLOSE_PRICE: 104.99}, 100.0, "SELL"))
 
 
 if __name__ == "__main__":

@@ -36,6 +36,9 @@ PIERCING_MIN_OPEN_VWAP_GAP = 5
 # least this much -- a bare crossing right on the VWAP line is treated as noise, not a real entry.
 ENTRY_MIN_VWAP_GAP = 5
 
+# A reclaim candle must close at least this far across VWAP in the opposite direction.
+RECLAIM_MIN_VWAP_GAP = 5
+
 # The two legs after the Piercing candle each run on their own fixed timeframe, independent of the
 # configurable main/piercing candle interval:
 #   Reclaim  -- 5-min candles. A reclaim is a genuine rejection back across VWAP, so it needs a
@@ -120,11 +123,13 @@ def piercing_direction(row):
 def is_reclaimed(row, vwap, direction):
     """
     True if this RECLAIM_CANDLE_INTERVAL_MINUTES candle's close lands back on the opposite side of
-    VWAP from the piercing close -- BUY: closes below VWAP; SELL: closes above VWAP. No minimum
-    gap here (unlike the piercing and entry legs): the reclaim only has to get back across the
-    line, not clear it by a margin.
+    VWAP from the piercing close by at least RECLAIM_MIN_VWAP_GAP -- BUY: closes below VWAP; SELL:
+    closes above VWAP.
     """
-    return (row[CLOSE_PRICE] < vwap) if direction == "BUY" else (row[CLOSE_PRICE] > vwap)
+    close_price = float(row[CLOSE_PRICE])
+    vwap = float(vwap)
+    return (close_price <= vwap - RECLAIM_MIN_VWAP_GAP) if direction == "BUY" \
+        else (close_price >= vwap + RECLAIM_MIN_VWAP_GAP)
 
 
 def is_vwap_reentry_triggered(check_price, vwap, direction):
