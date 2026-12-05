@@ -103,13 +103,10 @@ matplotlib
 
 ## Google Sheet setup
 
-Login/config/trade data all come from a Google Sheet named **`VWAPPiercingOptions`**, shared with the
-service-account email found in your `--key` json file. It needs 4 tabs:
+Broker credentials are read from the required `--login-yaml` file. Runtime schedule and strategy settings
+are read from `Config/strategy_config.json`. Google Sheets is optional and used only for trade-output
+logging; when enabled, the service-account email in `--key` needs access to the relevant output tabs:
 
-- **`BrokerData`** — `Field | Value` rows 2-8: Broker, User Id, Password, Api Key, Api Secret Key,
-  Phone Number/Mac, TOTP Key/DOB.
-- **`Config`** — `Field | Value` pairs: Candle Interval / Start Time / End Time in columns A/B, Test Mode /
-  Delta Days in columns C/D. Used by both the live engine and, by default, `run_backtest.py`.
 - **`PaperTradeData`** — written by the **live** engine. One row per completed trade (Date, Future, Option
   Name, Trade Type, Piercing/Reclaim/Confirm candle snapshots, Entry, SL/Exit-1..4/EOD hits, MAE/MFE,
   including real option premiums), plus `Interval` and `Best Case Exit` (see below).
@@ -137,6 +134,8 @@ back to defaults. The legacy `order` object in `strategy_config.json` is still s
 
 | Key | What it controls |
 |---|---|
+| `candle_interval` | Main candle interval in minutes for the live engine and default backtest interval |
+| `start_time` / `end_time` | Local runtime window for the live executor |
 | `day_start_time` | Session start (`09:15:00`) used for VWAP/candle windows |
 | `piercing_start_delay_minutes` / `piercing_cutoff_time` | How long after start to wait before seeking a Piercing, and when to stop looking for new ones (also when an incomplete setup gets abandoned) |
 | `force_exit_time` | Any open trade still open at this time is force-closed regardless of exit state |
@@ -202,36 +201,38 @@ for real (outside market hours the broker rejects them); otherwise it places no 
 From the `Executor_One` directory:
 
 ```
-python executor.py --userinterface gsheet --key <path_to_service_account_json> --logic vwap_piercing_options
+python executor.py --login-yaml <path_to_broker_login.yml> --logic vwap_piercing_options
 ```
 
-- `--key` — path to the Google service-account json (e.g. `bankniftyorb-2b0a4e15319b.json` at the `trading`
-  repo root; from `Executor_One` that's `..\bankniftyorb-2b0a4e15319b.json`).
+- `--key` — optional path to the Google service-account json; required only when Google Sheets output
+  logging is enabled.
 - `--logic vwap_piercing_options` — selects this strategy from `executor.py`'s `LOGIC_REGISTRY` (the other
   option is `example`, the scaffold template).
-- Set `Config.Test Mode = TRUE` on the sheet for a quick end-to-end smoke run (compresses start/end time to
-  a few minutes); leave it `FALSE` for a real trading-day run governed by `Config.Start Time`/`End Time`.
+- Runtime interval and session times come from `Config/strategy_config.json`; use `--test_mode true
+  --date YYYY-MM-DD` for a historical live-engine replay.
 
 ## Running a backtest (via run_backtest.py)
 
 From the `Executor_One` directory:
 
 ```
-python -m BusinessLogic.vwappiercing_options.run_backtest --key ..\bankniftyorb-2b0a4e15319b.json [--days 30] [--interval 5] [--index NIFTY]
+python -m BusinessLogic.vwappiercing_options.run_backtest --login-yaml <path_to_broker_login.yml> --key ..\bankniftyorb-2b0a4e15319b.json [--days 30] [--interval 5] [--index NIFTY]
 ```
 
 Or an explicit date range instead of `--days`:
 
 ```
-python -m BusinessLogic.vwappiercing_options.run_backtest --key ..\bankniftyorb-2b0a4e15319b.json --start-date 2026-06-25 --end-date 2026-07-24 [--interval 5]
+python -m BusinessLogic.vwappiercing_options.run_backtest --login-yaml <path_to_broker_login.yml> --key ..\bankniftyorb-2b0a4e15319b.json --start-date 2026-06-25 --end-date 2026-07-24 [--interval 5]
 ```
 
-- `--key` — same service-account json as above.
+- `--login-yaml` — required broker login credentials; the YAML contains credentials only.
+- `--key` — service-account json used only for writing backtest output to Google Sheets.
 - `--days` — calendar-day lookback from yesterday (default 30 if neither this nor `--start-date`/
   `--end-date` is given). Only *trading* days in the window are replayed (via `pandas_market_calendars`).
 - `--start-date` / `--end-date` — explicit inclusive date range (`YYYY-MM-DD`), used instead of `--days`.
   Must be given together.
-- `--interval` — candle interval in minutes; defaults to `Config.candle_interval` on the sheet if omitted.
+- `--interval` — candle interval in minutes; defaults to `candle_interval` in
+  `Config/strategy_config.json` if omitted.
 - `--index` — index name (default `NIFTY`).
 
 **Important, confirmed in testing**: NIFTY here trades **monthly** futures (confirmed via `search_scrip` —

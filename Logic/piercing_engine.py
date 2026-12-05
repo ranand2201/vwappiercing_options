@@ -235,7 +235,7 @@ class VwapPiercingEngine(ILogic):
         # but harmless (idempotent), and fixes the actual race here at the source.
         self.quotes_utility.set_trade_utility(self.trade_utility)
         self.config_data = self.obj_ui_adapter_config.get_data()
-        self.log_to_gsheet = getattr(args, "log_to_gsheet", True)
+        self.log_to_gsheet = getattr(args, "log_to_gsheet", False)
         self.obj_paper_trade_writer = UserInterfacePaperTrade(args.key) if self.log_to_gsheet else None
         self.obj_order_log_writer = UserInterfaceOrderLog(args.key) if self.log_to_gsheet else None
 
@@ -922,7 +922,7 @@ class VwapPiercingEngine(ILogic):
         print(self.logic_name, f": REAL ORDER {status} -- "
              f"{transaction_type} {quantity} x {symbol}", f"order_id={order_id!r}" if success else "")
         now = datetime.now(IST)
-        if getattr(self, "log_to_gsheet", True):
+        if getattr(self, "log_to_gsheet", False):
             self.obj_order_log_writer.write_order(order_log_row(
                 timestamp=now.strftime("%H:%M:%S"),
                 date=now.strftime("%Y-%m-%d"),
