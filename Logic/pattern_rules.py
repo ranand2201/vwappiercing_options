@@ -37,7 +37,7 @@ PIERCING_MIN_OPEN_VWAP_GAP = 5
 ENTRY_MIN_VWAP_GAP = 5
 
 # A reclaim candle must close at least this far across VWAP in the opposite direction.
-RECLAIM_MIN_VWAP_GAP = 5
+RECLAIM_MIN_VWAP_GAP = 3
 
 # The two legs after the Piercing candle each run on their own fixed timeframe, independent of the
 # configurable main/piercing candle interval:

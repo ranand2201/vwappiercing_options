@@ -38,11 +38,11 @@ class CandleCloseTimeTests(unittest.TestCase):
 
 
 class ReclaimRuleTests(unittest.TestCase):
-    def test_reclaim_requires_five_point_gap_from_vwap(self):
-        self.assertTrue(is_reclaimed({CLOSE_PRICE: 95.0}, 100.0, "BUY"))
-        self.assertFalse(is_reclaimed({CLOSE_PRICE: 95.01}, 100.0, "BUY"))
-        self.assertTrue(is_reclaimed({CLOSE_PRICE: 105.0}, 100.0, "SELL"))
-        self.assertFalse(is_reclaimed({CLOSE_PRICE: 104.99}, 100.0, "SELL"))
+    def test_reclaim_requires_three_point_gap_from_vwap(self):
+        self.assertTrue(is_reclaimed({CLOSE_PRICE: 97.0}, 100.0, "BUY"))
+        self.assertFalse(is_reclaimed({CLOSE_PRICE: 97.01}, 100.0, "BUY"))
+        self.assertTrue(is_reclaimed({CLOSE_PRICE: 103.0}, 100.0, "SELL"))
+        self.assertFalse(is_reclaimed({CLOSE_PRICE: 102.99}, 100.0, "SELL"))
 
 
 if __name__ == "__main__":
