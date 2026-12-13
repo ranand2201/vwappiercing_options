@@ -6,7 +6,7 @@ from BusinessLogic.vwappiercing_options.Logic.pattern_rules import (
     has_closed_at_or_after,
     is_reclaimed,
 )
-from DataTypes.defines import CLOSE_PRICE
+from DataTypes.defines import CLOSE_PRICE, OPEN_PRICE
 
 
 class CandleCloseTimeTests(unittest.TestCase):
@@ -39,10 +39,12 @@ class CandleCloseTimeTests(unittest.TestCase):
 
 class ReclaimRuleTests(unittest.TestCase):
     def test_reclaim_requires_three_point_gap_from_vwap(self):
-        self.assertTrue(is_reclaimed({CLOSE_PRICE: 97.0}, 100.0, "BUY"))
-        self.assertFalse(is_reclaimed({CLOSE_PRICE: 97.01}, 100.0, "BUY"))
-        self.assertTrue(is_reclaimed({CLOSE_PRICE: 103.0}, 100.0, "SELL"))
-        self.assertFalse(is_reclaimed({CLOSE_PRICE: 102.99}, 100.0, "SELL"))
+        self.assertTrue(is_reclaimed({OPEN_PRICE: 97.0, CLOSE_PRICE: 97.0}, 100.0, "BUY"))
+        self.assertFalse(is_reclaimed({OPEN_PRICE: 97.01, CLOSE_PRICE: 97.0}, 100.0, "BUY"))
+        self.assertFalse(is_reclaimed({OPEN_PRICE: 97.0, CLOSE_PRICE: 97.01}, 100.0, "BUY"))
+        self.assertTrue(is_reclaimed({OPEN_PRICE: 103.0, CLOSE_PRICE: 103.0}, 100.0, "SELL"))
+        self.assertFalse(is_reclaimed({OPEN_PRICE: 102.99, CLOSE_PRICE: 103.0}, 100.0, "SELL"))
+        self.assertFalse(is_reclaimed({OPEN_PRICE: 103.0, CLOSE_PRICE: 102.99}, 100.0, "SELL"))
 
 
 if __name__ == "__main__":

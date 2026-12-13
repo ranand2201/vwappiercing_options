@@ -9,6 +9,8 @@
   "piercing_min_vwap_gap": 6,
   "piercing_min_open_vwap_gap": 5,
   "entry_min_vwap_gap": 5,
+  "reclaim_min_vwap_gap": 3,
+  "reclaim_min_open_vwap_gap": 3,
   "reclaim_candle_interval_minutes": 5,
   "entry_candle_interval_minutes": 1,
   "bollinger_period": 20,

@@ -39,6 +39,10 @@ ENTRY_MIN_VWAP_GAP = 5
 # A reclaim candle must close at least this far across VWAP in the opposite direction.
 RECLAIM_MIN_VWAP_GAP = 3
 
+# The reclaim candle's Open must also already be at least this far across VWAP on the reclaim side,
+# so a candle merely closing through VWAP while opening on top of the line is not treated as reclaim.
+RECLAIM_MIN_OPEN_VWAP_GAP = 3
+
 # The two legs after the Piercing candle each run on their own fixed timeframe, independent of the
 # configurable main/piercing candle interval:
 #   Reclaim  -- 5-min candles. A reclaim is a genuine rejection back across VWAP, so it needs a
@@ -59,6 +63,7 @@ def configure(cfg):
     """
     global PIERCING_START_DELAY_MINUTES, PIERCING_CUTOFF_TIME, FORCE_EXIT_TIME, \
         PIERCING_MIN_VWAP_GAP, PIERCING_MIN_OPEN_VWAP_GAP, ENTRY_MIN_VWAP_GAP, \
+        RECLAIM_MIN_VWAP_GAP, RECLAIM_MIN_OPEN_VWAP_GAP, \
         RECLAIM_CANDLE_INTERVAL_MINUTES, ENTRY_CANDLE_INTERVAL_MINUTES
     PIERCING_START_DELAY_MINUTES = cfg["piercing_start_delay_minutes"]
     PIERCING_CUTOFF_TIME = cfg["piercing_cutoff_time"]
@@ -66,6 +71,8 @@ def configure(cfg):
     PIERCING_MIN_VWAP_GAP = cfg["piercing_min_vwap_gap"]
     PIERCING_MIN_OPEN_VWAP_GAP = cfg["piercing_min_open_vwap_gap"]
     ENTRY_MIN_VWAP_GAP = cfg["entry_min_vwap_gap"]
+    RECLAIM_MIN_VWAP_GAP = cfg.get("reclaim_min_vwap_gap", 3)
+    RECLAIM_MIN_OPEN_VWAP_GAP = cfg.get("reclaim_min_open_vwap_gap", 3)
     RECLAIM_CANDLE_INTERVAL_MINUTES = cfg["reclaim_candle_interval_minutes"]
     ENTRY_CANDLE_INTERVAL_MINUTES = cfg["entry_candle_interval_minutes"]
 
@@ -124,12 +131,17 @@ def is_reclaimed(row, vwap, direction):
     """
     True if this RECLAIM_CANDLE_INTERVAL_MINUTES candle's close lands back on the opposite side of
     VWAP from the piercing close by at least RECLAIM_MIN_VWAP_GAP -- BUY: closes below VWAP; SELL:
-    closes above VWAP.
+    closes above VWAP. The candle's Open must also already be on that reclaim side by at least
+    RECLAIM_MIN_OPEN_VWAP_GAP.
     """
+    open_price = float(row[OPEN_PRICE])
     close_price = float(row[CLOSE_PRICE])
     vwap = float(vwap)
-    return (close_price <= vwap - RECLAIM_MIN_VWAP_GAP) if direction == "BUY" \
-        else (close_price >= vwap + RECLAIM_MIN_VWAP_GAP)
+    if direction == "BUY":
+        return (open_price <= vwap - RECLAIM_MIN_OPEN_VWAP_GAP
+                and close_price <= vwap - RECLAIM_MIN_VWAP_GAP)
+    return (open_price >= vwap + RECLAIM_MIN_OPEN_VWAP_GAP
+            and close_price >= vwap + RECLAIM_MIN_VWAP_GAP)
 
 
 def is_vwap_reentry_triggered(check_price, vwap, direction):

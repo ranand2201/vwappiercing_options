@@ -526,6 +526,8 @@ class VwapPiercingEngine(ILogic):
             return
         for ds in self.directions.values():
             if ds.state in (STATE_SEEK_RECLAIM, STATE_SEEK_CONFIRM_ENTRY):
+                if self.__check_piercing_vwap_invalidation(ds, current_vwap):
+                    continue
                 self.__drive_setup_sub_candles(ds, new_reclaim_rows, new_entry_rows, current_vwap)
 
     def __fetch_candles_live(self, broker, interval_minutes, str_from_date, now_str):
@@ -1131,6 +1133,26 @@ class VwapPiercingEngine(ILogic):
         ds.state = STATE_SEEK_PIERCING
         ds.piercing_candle = None
         ds.reclaim_candle = None
+        return True
+
+    def __check_piercing_vwap_invalidation(self, ds: _DirectionState, vwap):
+        if ds.state not in (STATE_SEEK_RECLAIM, STATE_SEEK_CONFIRM_ENTRY):
+            return False
+
+        piercing_level = float(ds.piercing_candle[
+            HIGH_PRICE if ds.direction == "BUY" else LOW_PRICE])
+        invalidated = vwap > piercing_level if ds.direction == "BUY" else vwap < piercing_level
+        if not invalidated:
+            return False
+
+        ts = self.__latest_candle_ts()
+        boundary = "high" if ds.direction == "BUY" else "low"
+        self.__log_event(f"[{ts}] ({ds.direction}) VWAP={vwap:.2f} crossed piercing {boundary} "
+                         f"{piercing_level:.2f} -- invalidating setup and resetting to seek piercing")
+        ds.state = STATE_SEEK_PIERCING
+        ds.piercing_candle = None
+        ds.reclaim_candle = None
+        ds.reclaim_vwap = 0.0
         return True
 
     def __check_seek_piercing(self, ds: _DirectionState, row, ts):
